@@ -29,15 +29,29 @@ const ICAT = { Urgente: 'alerta', 'Manutenção': 'obra', Financeiro: 'dinheiro'
 const selo = c => `<span class="selo s-${e(c)}">${i(ICAT[c] || 'info')}${e(c)}</span>`;
 const situ = s => `<span class="selo s-${s === 'Em andamento' ? 'andamento' : e(s)}">${i(s === 'Resolvida' ? 'certo' : s === 'Recebida' ? 'sino' : 'relogio')}${e(s)}</span>`;
 
+/* Só leituras são repetidas sozinhas: repetir uma gravação poderia duplicar um envio. */
+const LEITURAS = ['estado', 'conviteVer', 'denunciaVer', 'inicio', 'gAvisos', 'gAviso', 'gDestinos', 'gConversas', 'gPessoas', 'gEnquetes', 'gConfig'];
+async function pedir(corpo, limite) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), limite);
+  try {
+    const resp = await fetch(window.PALLADIUM_SERVIDOR, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: corpo, signal: c.signal });
+    return await resp.json();
+  } finally { clearTimeout(t); }
+}
 let emCurso = 0;
 async function api(acao, dados, semToken) {
   emCurso++; $('#barra').hidden = false;
   try {
+    const leitura = LEITURAS.includes(acao), corpo = JSON.stringify({ token: semToken ? '' : S.token, acao: acao, dados: dados || {} });
     let r;
-    try {
-      const resp = await fetch(window.PALLADIUM_SERVIDOR, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: semToken ? '' : S.token, acao: acao, dados: dados || {} }) });
-      r = await resp.json();
-    } catch (x) { throw new Error(navigator.onLine === false ? 'Você está sem internet. Tente de novo quando ela voltar.' : 'Não consegui falar com o servidor. Tente de novo em instantes.'); }
+    for (let vez = 1; !r; vez++) {
+      try { r = await pedir(corpo, leitura ? 15000 : 120000); }
+      catch (x) {
+        if (navigator.onLine === false) throw new Error('Você está sem internet. Tente de novo quando ela voltar.');
+        if (leitura && vez < 3) continue;
+        throw new Error(x.name === 'AbortError' && !leitura ? 'O servidor demorou demais para responder. Antes de repetir, confira se já não foi gravado.' : 'Não consegui falar com o servidor. Tente de novo em instantes.');
+      }
+    }
     if (!r.ok) {
       if (r.codigo === 'sessao' && !semToken) { esquecer(); ir('entrar'); faixa('Por segurança você saiu. Entre de novo para continuar.', true); }
       const x = new Error(r.erro); x.codigo = r.codigo; throw x;
