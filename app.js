@@ -7,7 +7,7 @@ if (window.top !== window.self) { document.body.textContent = 'Abra o Painel Pal
 const $ = (s, o) => (o || document).querySelector(s), $$ = (s, o) => Array.from((o || document).querySelectorAll(s));
 const app = $('#app'), janela = $('#janela');
 const guarda = { get: k => { try { return localStorage.getItem('palladium_' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem('palladium_' + k, v) : localStorage.removeItem('palladium_' + k); } catch (e) { /* navegador sem memória */ } } };
-const S = { token: guarda.get('token'), d: null, estado: null, filtro: 'Todos', arqs: {}, anonimo: false, lado: guarda.get('lado') || '', vez: 0 };
+const S = { token: guarda.get('token'), d: null, estado: null, filtro: 'Todos', arqs: {}, modo: '', imgs: {}, lado: guarda.get('lado') || '', vez: 0 };
 if (guarda.get('maior')) document.documentElement.classList.add('maior');
 
 const e = v => String(v === undefined || v === null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,6 +19,7 @@ const tam = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB
 const qtd = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
 
 const IC = {
+  painel: 'M3 4h11v16H3zM17 4h4v7h-4zM17 14h4v6h-4z', megafone: 'M4 10v5h3l9 5V5L7 10zM19 9.500a4 4 0 0 1 0 6M8 15v5h3', ideia: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.500c.800.800 1 1.500 1 2.500h6c0-1 .200-1.700 1-2.500A6 6 0 0 0 12 3', data: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
   inicio: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', sino: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', fala: 'M4 5h16v11H9l-5 4z', urna: 'M4 20V10M10 20V4M16 20v-7M22 20H2', doc: 'M6 2h8l5 5v15H6zM14 2v6h5', mais: 'M4 6h16M4 12h16M4 18h16',
   tel: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2', escudo: 'M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z', pessoa: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0', pessoas: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M18 14a7 7 0 0 1 4 7',
   chave: 'M15 9a5 5 0 1 0-4 5l2 2h3v3h4v-4l-5-5z', ajuste: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6', sair: 'M14 4h6v16h-6M10 8l-4 4 4 4M6 12h10', certo: 'M4 12l5 5L20 6', alerta: 'M12 3l10 18H2zM12 10v5M12 18v.5', clipe: 'M20 11l-8 8a5 5 0 0 1-7-7l9-9a3 3 0 0 1 5 5l-9 9a1 1 0 0 1-2-2l8-8', relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 3', volta: 'M15 5l-7 7 7 7', obra: 'M14 6a4 4 0 0 0-5 5l-6 6 4 4 6-6a4 4 0 0 0 5-5l-3 2-2-2z', dinheiro: 'M3 6h18v12H3zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5M12 7.500v.5'
@@ -27,6 +28,8 @@ const i = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="$
 const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 48V28a8 8 0 0 1 16 0v20z" fill="#D9A93A"/><path d="M13 30h8v18h-8zM43 30h8v18h-8z" fill="#E3EDF3"/><path d="M11 50h42v3H11z" fill="#D9A93A"/></svg>';
 const ICAT = { Urgente: 'alerta', 'Manutenção': 'obra', Financeiro: 'dinheiro', Assembleia: 'pessoas', Geral: 'info' };
 const selo = c => `<span class="selo s-${e(c)}">${i(ICAT[c] || 'info')}${e(c)}</span>`;
+const IMURAL = { Dica: 'ideia', Propaganda: 'megafone', Evento: 'data' };
+const seloM = t => `<span class="selo m-${e(t)}">${i(IMURAL[t] || 'info')}${e(t)}</span>`;
 const situ = s => `<span class="selo s-${s === 'Em andamento' ? 'andamento' : e(s)}">${i(s === 'Resolvida' ? 'certo' : s === 'Recebida' ? 'sino' : 'relogio')}${e(s)}</span>`;
 
 /* Só leituras são repetidas sozinhas: repetir uma gravação poderia duplicar um envio. */
@@ -59,7 +62,7 @@ async function api(acao, dados, semToken) {
     return r.dados;
   } finally { if (--emCurso === 0) $('#barra').hidden = true; }
 }
-function esquecer() { S.token = ''; S.d = null; S.arqs = {}; guarda.set('token', ''); }
+function esquecer() { S.token = ''; S.d = null; S.arqs = {}; Object.values(S.imgs).forEach(u => URL.revokeObjectURL(u)); S.imgs = {}; guarda.set('token', ''); }
 function entrou(t) { S.token = t; S.d = null; guarda.set('token', t); }
 let relogio, faixaEm = 0;
 function limparFaixa() { $('#faixa').innerHTML = ''; }
@@ -86,7 +89,7 @@ function campo(nome, rot, o) {
 }
 const marca = (nome, rot, v, o) => `<label class="op"><input type="${(o && o.tipo) || 'checkbox'}" name="${nome}" value="${e((o && o.valor) || 's')}" ${v ? 'checked' : ''} ${(o && o.mais) || ''}><span>${o && o.html ? rot : e(rot)}${o && o.dica ? `<small>${e(o.dica)}</small>` : ''}</span></label>`;
 const escolha = (nome, rot, lista, v) => `<fieldset><legend>${e(rot)}</legend><div class="duas">${lista.map(x => marca(nome, x, x === v, { tipo: 'radio', valor: x, mais: 'required' })).join('')}</div></fieldset>`;
-const anexar = (chave, fotos, um) => { S.arqs[chave] = []; const id = 'a' + (++nid); return `<div class="campo" data-arqs="${chave}"><input type="file" id="${id}" ${um ? '' : 'multiple'} ${fotos ? 'data-fotos="1" accept="image/*"' : 'accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.mp3,.m4a,.ogg,.mp4,image/*"'}><label for="${id}" class="bt sec menor">${i('clipe')}${fotos ? 'Juntar fotos' : um ? 'Escolher arquivo' : 'Anexar foto ou arquivo'}</label><ul class="arqs"></ul></div>`; };
+const anexar = (chave, fotos, um) => { S.arqs[chave] = []; const id = 'a' + (++nid); return `<div class="campo" data-arqs="${chave}"><input type="file" id="${id}" ${um ? '' : 'multiple'} ${fotos ? 'data-fotos="1" accept="image/*"' : 'accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.mp3,.m4a,.ogg,.mp4,image/*"'}><label for="${id}" class="bt sec menor">${i('clipe')}${fotos ? (um ? 'Escolher imagem' : 'Juntar fotos') : um ? 'Escolher arquivo' : 'Anexar foto ou arquivo'}</label><ul class="arqs"></ul></div>`; };
 function valores(f) {
   const r = {}; if (!f) return r;
   $$('input,select,textarea', f).forEach(x => {
@@ -148,7 +151,7 @@ T.entrar = () => fora(`<h1 tabindex="-1">Entrar</h1><p class="suave">Use o e-mai
   <div class="acoes"><button class="bt cheio">Entrar</button></div></form>
   <p style="margin-top:20px"><a href="#/esqueci">Esqueci a senha</a></p>
   <div class="cartao destaque"><h2>Ainda não tem cadastro?</h2><p>Faça em dois minutos. A síndica confere e libera o seu acesso.</p><a class="bt sec" href="#/cadastro">Criar meu cadastro</a></div>
-  <p><a href="#/codigo">Acompanhar uma denúncia anônima com o código</a></p>`);
+  <p><a href="#/codigo">Acompanhar uma denúncia com o código</a></p>`);
 T.cadastro = async () => {
   const st = await estado();
   return fora(`<a class="voltar" href="#/entrar">${i('volta')}Voltar para Entrar</a><form data-form="cadastrar" novalidate>
@@ -166,40 +169,62 @@ T.convite = async cod => {
   return fora(`<h1 tabindex="-1">Boas-vindas, ${e(c.nome.split(' ')[0])}</h1><p class="suave">Seu cadastro do apartamento ${e(c.apto)}${c.bloco ? ', ' + e(c.bloco) : ''} já está pronto. Confira os contatos e crie a senha.</p><form data-form="conviteAceitar" novalidate>${contato(c)}${canais()}${senhaNova()}${marca('aceite', 'Li e aceito o aviso de privacidade', false, { mais: 'required' })}${PRIV}<div class="acoes"><button class="bt cheio">Criar senha e entrar</button></div></form>`);
 };
 T.primeiro = () => fora(`<h1 tabindex="-1">Primeiro acesso da síndica</h1><p class="suave">Esta tela aparece uma única vez. O código foi gerado na instalação.</p><form data-form="primeiroAcesso" novalidate>${campo('codigo', 'Código do primeiro acesso')}${campo('nome', 'Nome completo', { max: 100 })}${campo('apto', 'Apartamento, se também mora no prédio', { obrig: false, max: 10 })}${contato()}${senhaNova()}<button class="bt cheio">Começar a usar</button></form>`);
-const PRIVTXT = `<p><b>Para que serve.</b> Seus dados são usados só para a comunicação do condomínio: confirmar que você é morador, enviar avisos e responder às suas mensagens.</p><p><b>O que guardamos.</b> Nome, apartamento, e-mail, WhatsApp, senha embaralhada (ninguém consegue ler), suas mensagens, o dia em que abriu cada aviso e se o seu apartamento votou nas enquetes.</p><p><b>Quem vê.</b> A síndica e as pessoas que ela autorizar. Outros moradores não veem seus dados nem suas conversas.</p><p><b>Onde fica.</b> Na conta Google da administração. Os avisos saem por e-mail e por WhatsApp, conforme a sua escolha.</p><p><b>Denúncia anônima.</b> Não fica ligada ao seu cadastro.</p><p><b>Seus direitos.</b> Em "Meus dados" você corrige os contatos, muda por onde é avisado e apaga o seu cadastro quando quiser.</p>`;
+const PRIVTXT = `<p><b>Para que serve.</b> Seus dados são usados só para a comunicação do condomínio: confirmar que você é morador, enviar avisos e responder às suas mensagens.</p><p><b>O que guardamos.</b> Nome, apartamento, e-mail, WhatsApp, senha embaralhada (ninguém consegue ler), suas mensagens, o dia em que abriu cada aviso e se o seu apartamento votou nas enquetes.</p><p><b>Quem vê.</b> A síndica e as pessoas que ela autorizar. Outros moradores não veem seus dados nem suas conversas.</p><p><b>Onde fica.</b> Na conta Google da administração. Os avisos saem por e-mail e por WhatsApp, conforme a sua escolha.</p><p><b>Denúncia.</b> Você escolhe. Com o seu nome, quem cuida das denúncias vê seu nome e apartamento. Sem se identificar, ela não fica ligada ao seu cadastro.</p><p><b>Seus direitos.</b> Em "Meus dados" você corrige os contatos, muda por onde é avisado e apaga o seu cadastro quando quiser.</p>`;
 
 /* ---------- Estrutura de dentro ---------- */
 const pode = p => S.d.eu.permissoes.includes(p), vaz = (ic, t) => `<div class="vazio">${i(ic)}<p>${t}</p></div>`;
 function menu() {
-  const g = S.lado === 'g', n = S.d.gestao || {}, av = (S.d.avisos || []).filter(a => a.novo).length, cv = (S.d.conversas || []).filter(c => c.novo).length;
-  if (!g) return [['avisos', 'sino', 'Avisos', av], ['sindica', 'fala', 'Síndica', cv], ['enquetes', 'urna', 'Enquetes', (S.d.enquetes || []).filter(q => !q.fechada && q.meu === null).length], ['documentos', 'doc', 'Documentos'], ['mais', 'mais', 'Mais', 0, 'so-cel'], ['telefones', 'tel', 'Telefones úteis', 0, 'so-pc'], ['denuncia', 'escudo', 'Denúncia anônima', 0, 'so-pc'], ['dados', 'pessoa', 'Meus dados', 0, 'so-pc']];
+  const g = S.lado === 'g', n = S.d.gestao || {}, av = (S.d.avisos || []).filter(a => a.novo).length, cv = (S.d.conversas || []).filter(c => c.novo).length, dn = (S.d.denuncias || []).filter(x => x.novo).length;
+  if (!g) return [['painel', 'painel', 'Painel'], ['avisos', 'sino', 'Avisos', av], ['sindica', 'fala', 'Síndica', cv], ['enquetes', 'urna', 'Enquetes', (S.d.enquetes || []).filter(q => !q.fechada && q.meu === null).length], ['mais', 'mais', 'Mais', dn, 'so-cel'], ['documentos', 'doc', 'Documentos', 0, 'so-pc'], ['telefones', 'tel', 'Telefones úteis', 0, 'so-pc'], ['denuncia', 'escudo', 'Denúncia', dn, 'so-pc'], ['dados', 'pessoa', 'Meus dados', 0, 'so-pc']];
   const l = [['g-inicio', 'inicio', 'Início']];
   if (pode('avisos')) l.push(['g-avisos', 'sino', 'Avisos', n.whats]);
   if (pode('conversas')) l.push(['g-conversas', 'fala', 'Conversas', n.conversas]);
   if (pode('moradores')) l.push(['g-moradores', 'pessoas', 'Moradores', n.pendentes]);
   l.push(['g-mais', 'mais', 'Mais', n.denuncias, 'so-cel']);
   if (pode('denuncias') || pode('conselho')) l.push(['g-denuncias', 'escudo', 'Denúncias', n.denuncias, 'so-pc']);
+  if (pode('mural')) l.push(['g-mural', 'painel', 'Painel dos moradores', 0, 'so-pc']);
   if (pode('enquetes')) l.push(['g-enquetes', 'urna', 'Enquetes', 0, 'so-pc']);
   if (pode('documentos')) l.push(['g-documentos', 'doc', 'Documentos', 0, 'so-pc']);
   if (S.d.eu.papel === 'master') l.push(['g-equipe', 'chave', 'Equipe e permissões', 0, 'so-pc'], ['g-config', 'ajuste', 'Configurações', 0, 'so-pc']);
   l.push(['dados', 'pessoa', 'Meus dados', 0, 'so-pc']);
   return l;
 }
-const PAI = { aviso: 'avisos', conversa: 'sindica', nova: 'sindica', codigo: 'denuncia', 'g-aviso': 'g-avisos', 'g-novo': 'g-avisos', 'g-fila': 'g-avisos', 'g-conversa': 'g-conversas', 'g-denuncia': 'g-denuncias' };
+const PAI = { aviso: 'avisos', minha: 'denuncia', conversa: 'sindica', nova: 'sindica', codigo: 'denuncia', 'g-aviso': 'g-avisos', 'g-novo': 'g-avisos', 'g-fila': 'g-avisos', 'g-conversa': 'g-conversas', 'g-denuncia': 'g-denuncias' };
 function dentro(rota, html) {
   const at = PAI[rota] || rota, m = menu(), naBarra = m.some(x => x[0] === at && x[4] !== 'so-pc');
   const troca = S.d.eu.gestao && S.d.eu.apto ? `<button class="trocar" data-f="trocarLado">${S.lado === 'g' ? 'Ver como morador' : 'Ir para a gestão'}</button>` : '';
   return `<div class="com-menu"><header class="topo"><div class="marca">${LOGO}<span>${S.lado === 'g' ? 'Gestão' : 'Painel Palladium'}</span></div>${troca}</header>
-  <nav class="menu" aria-label="Principal">${m.map(x => `<a href="#/${x[0]}" class="${x[4] || ''}" ${x[0] === at || (!naBarra && /mais$/.test(x[0])) ? 'aria-current="page"' : ''}>${i(x[1])}<span>${x[2]}</span>${x[3] ? `<span class="conta" aria-label="${x[3]} pendentes">${x[3]}</span>` : ''}</a>`).join('')}</nav><main id="conteudo">${html}</main></div>`;
+  <nav class="menu" aria-label="Principal">${m.map(x => `<a href="#/${x[0]}" class="${x[4] || ''}" ${x[0] === at || (!naBarra && /mais$/.test(x[0])) ? 'aria-current="page"' : ''}>${i(x[1])}<span>${x[2]}</span>${x[3] ? `<span class="conta" aria-label="${x[3]} pendentes">${x[3]}</span>` : ''}</a>`).join('')}</nav><main id="conteudo" class="${rota === 'painel' ? 'larga' : ''}">${html}</main></div>`;
 }
 const cab = (t, acao, sub) => `<div class="cab"><h1 tabindex="-1">${e(t)}</h1>${acao || ''}${sub ? `<p>${e(sub)}</p>` : ''}</div>`;
 const volta = (r, t) => `<a class="voltar" href="#/${r}">${i('volta')}${t || 'Voltar'}</a>`;
 const mais = l => cab('Mais') + l.filter(Boolean).map(x => `<a class="cartao linha" href="#/${x[0]}">${i(x[1])}<b>${x[2]}</b>${x[3] ? `<span class="conta">${x[3]}</span>` : ''}</a>`).join('') + `<button class="bt sec" data-f="sair">${i('sair')}Sair</button>`;
 
 /* ---------- Morador ---------- */
+const imagemM = (m, t) => m.imagem ? `<button type="button" class="foto" data-f="verImg" data-mural="${m.id}" data-t="${e(t)}" aria-label="Ampliar a imagem de ${e(t)}">${S.imgs[m.id] ? `<img src="${S.imgs[m.id]}" alt="">` : ''}</button>` : '';
+const cartaoM = (m, g) => `<article class="cartao mural">${imagemM(m, m.titulo)}<div class="linha">${seloM(m.tipo)}<span class="suave">${data(m.em)}</span>${g && m.venceu ? '<span class="selo s-Recebida">Fora do ar: passou da data</span>' : ''}</div><h3>${e(m.titulo)}</h3>${m.texto ? `<div class="texto">${e(m.texto)}</div>` : ''}${m.link ? `<p><a href="${e(m.link)}" target="_blank" rel="noopener noreferrer">${e(m.link.replace(/^https:\/\/(www\.)?/, '').split(/[/?#]/)[0])}</a></p>` : ''}${g ? `<p class="suave">${m.ate ? 'No ar até ' + data(m.ate) : 'Sem data para sair'}</p><button class="bt-link" data-f="muralTirar" data-id="${m.id}" data-t="${e(m.titulo)}">Tirar do painel</button>` : ''}</article>`;
+const recado = a => `<li><a href="#/aviso/${a.id}"><b>${e(a.titulo)}</b></a><br><span class="suave">${e(a.categoria)}, ${data(a.em)}</span>${a.ciencia && !a.ciente ? ' <span class="selo s-Recebida">Confirme a leitura</span>' : a.novo ? ' <span class="selo s-novo">Novo</span>' : ''}</li>`;
+T.painel = () => {
+  const u = S.d.eu, av = S.d.avisos.filter(a => a.novo || (a.ciencia && !a.ciente)).concat(S.d.avisos.filter(a => !a.novo && (!a.ciencia || a.ciente))).slice(0, 3), mu = S.d.mural.filter(m => !m.venceu), cv = S.d.conversas.slice(0, 3);
+  return cab('PAINEL ' + u.apto, '', (u.bloco ? u.bloco + '. ' : '') + 'Olá, ' + u.nome.split(' ')[0] + '.') + `<div class="colunas"><div>
+  ${av.length ? `<section class="cartao"><div class="linha entre"><h2>Avisos da síndica</h2><a href="#/avisos">Ver todos</a></div><ul class="lista">${av.map(recado).join('')}</ul></section>` : ''}
+  <h2 class="titulo-bloco">Dicas, informações e propagandas</h2>${mu.length ? mu.map(m => cartaoM(m)).join('') : vaz('painel', 'Nada publicado por enquanto. As dicas, informações e propagandas aparecem aqui.')}</div>
+  <aside aria-label="Fale com a síndica"><form class="cartao" data-form="conversaNova" data-rapida="1" novalidate><h2>Fale com a síndica</h2><fieldset class="pilulas"><legend>O que você quer enviar?</legend>${S.d.tiposConversa.map((x, n) => `<label><input type="radio" name="tipo" value="${e(x)}" ${n ? '' : 'checked'}><span>${e(x)}</span></label>`).join('')}</fieldset>${campo('texto', 'Escreva aqui', { linhas: 1, max: 5000 })}${anexar('nova')}<button class="bt cheio">Enviar</button></form>
+  <a class="cartao linha" href="#/denuncia">${i('escudo')}<span><b>Fazer uma denúncia</b><br><span class="suave">Você escolhe se quer se identificar.</span></span></a>
+  ${cv.length ? `<section class="cartao"><div class="linha entre"><h2>Minhas conversas</h2><a href="#/sindica">Ver todas</a></div><ul class="lista">${cv.map(c => `<li><a href="#/conversa/${c.id}">${e(c.assunto)}</a><br><span class="suave">${e(c.tipo)}, ${e(c.status.toLowerCase())}</span>${c.novo ? ' <span class="selo s-novo">Resposta nova</span>' : ''}</li>`).join('')}</ul></section>` : ''}</aside></div>`;
+};
+/** Busca as imagens do painel depois que a tela já abriu, uma de cada vez. */
+async function carregarImagens() {
+  const vez = S.vez;
+  for (const b of $$('main .foto[data-mural]')) {
+    const id = b.dataset.mural; if (S.imgs[id]) continue;
+    try { const a = await api('arquivo', { origem: 'mural', id: id, n: 0 }), bin = atob(a.dados), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k); if (!S.token) return; S.imgs[id] = URL.createObjectURL(new Blob([u8], { type: a.tipo })); if (b.isConnected) b.innerHTML = `<img src="${S.imgs[id]}" alt="">`; } catch (x) { b.hidden = true; }
+    if (vez !== S.vez) return;
+  }
+}
 T.avisos = () => {
   const l = S.d.avisos, falta = l.filter(a => a.ciencia && !a.ciente), v = l.filter(a => S.filtro === 'Todos' || a.categoria === S.filtro);
-  return cab('Olá, ' + S.d.eu.nome.split(' ')[0], '', 'Apartamento ' + S.d.eu.apto + (S.d.eu.bloco ? ', ' + S.d.eu.bloco : '')) +
+  return cab('Avisos da síndica') +
     (falta.length ? `<div class="cartao destaque"><h2>${falta.length === 1 ? 'Um aviso espera' : falta.length + ' avisos esperam'} a sua confirmação</h2>${falta.map(a => `<p><a href="#/aviso/${a.id}"><b>${e(a.titulo)}</b></a></p>`).join('')}</div>` : '') +
     (l.length ? `<div class="filtros" role="group" aria-label="Filtrar avisos">${['Todos'].concat(S.d.categorias).map(c => `<button data-f="filtro" data-v="${c}" aria-pressed="${c === S.filtro}">${c}</button>`).join('')}</div>` : '') +
     (v.length ? v.map(a => `<a class="cartao" href="#/aviso/${a.id}"><div class="linha" style="margin-bottom:8px">${selo(a.categoria)}${a.novo ? '<span class="selo s-novo">Novo</span>' : ''}${a.pessoal ? '<span class="selo s-claro">Só para você</span>' : ''}<span class="suave">${data(a.em)}</span></div><h2>${e(a.titulo)}</h2><p class="previa">${e(a.texto)}</p></a>`).join('') : vaz('sino', l.length ? 'Nenhum aviso nesta categoria.' : 'Nenhum aviso por enquanto. Quando a síndica publicar, aparece aqui.'));
@@ -212,7 +237,7 @@ T.aviso = id => {
   <a class="bt sec" href="#/nova/${a.id}">${i('fala')}Falar com a síndica sobre isto</a>`;
 };
 const linhaConversa = (c, g) => `<a class="cartao" href="#/${g ? 'g-conversa' : 'conversa'}/${c.id}"><div class="linha" style="margin-bottom:6px">${situ(c.status)}${c.novo ? `<span class="selo s-novo">${g ? 'Sem resposta' : 'Resposta nova'}</span>` : ''}</div><h2>${e(c.assunto)}</h2><p class="suave">${g && c.pessoa ? `<b>${e(c.pessoa.nome)}</b>, apto ${e(c.pessoa.apto)}. ` : ''}${e(c.tipo)} nº ${c.numero}, ${dataHora(c.mudou)}</p></a>`;
-T.sindica = () => cab('Falar com a síndica', `<a class="bt" href="#/nova">${i('fala')}Nova conversa</a>`, 'Mande mensagens, ideias, sugestões e reclamações.') + (S.d.conversas.length ? S.d.conversas.map(c => linhaConversa(c)).join('') : vaz('fala', 'Você ainda não falou com a síndica. Toque em Nova conversa.')) + '<p><a href="#/denuncia">Prefere não se identificar? Faça uma denúncia anônima.</a></p>';
+T.sindica = () => cab('Falar com a síndica', `<a class="bt" href="#/nova">${i('fala')}Nova conversa</a>`, 'Mande mensagens, dicas, ideias, sugestões e reclamações.') + (S.d.conversas.length ? S.d.conversas.map(c => linhaConversa(c)).join('') : vaz('fala', 'Você ainda não falou com a síndica. Toque em Nova conversa.')) + '<p><a href="#/denuncia">Fazer uma denúncia, com ou sem o seu nome</a></p>';
 T.nova = id => {
   const a = S.d.avisos.find(x => x.id === id);
   return volta('sindica') + cab('Nova conversa') + `<form class="cartao" data-form="conversaNova" novalidate><input type="hidden" name="aviso_id" value="${e(a ? a.id : '')}">${escolha('tipo', 'O que você quer enviar?', S.d.tiposConversa, a ? 'Mensagem' : '')}${campo('assunto', 'Assunto', { max: 120, v: a ? ('Sobre: ' + a.titulo).slice(0, 120) : '' })}${campo('texto', 'Mensagem', { linhas: 1, max: 5000 })}${anexar('nova')}<button class="bt cheio">Enviar para a síndica</button></form>`;
@@ -231,7 +256,7 @@ T.enquetes = () => cab('Enquetes') + '<div class="nota"><p>Cada apartamento tem 
 const docs = g => { const l = S.d.documentos; if (!l.length) return vaz('doc', 'Ainda não há documentos aqui.'); const cat = [...new Set(l.map(x => x.categoria))].sort(); return cat.map(c => `<section class="cartao"><h2>${e(c)}</h2>${l.filter(x => x.categoria === c).map(x => `<div style="margin-bottom:12px"><p style="margin:0"><b>${e(x.titulo)}</b> <span class="suave">${data(x.em)}</span></p>${anexos([x.arquivo], 'documento', x.id)}${g ? `<button class="bt-link" data-f="docTirar" data-id="${x.id}" data-t="${e(x.titulo)}">Tirar documento</button>` : ''}</div>`).join('')}</section>`).join(''); };
 T.documentos = () => cab('Documentos') + docs();
 T.telefones = () => cab('Telefones úteis') + [['SAMU', '192'], ['Bombeiros', '193'], ['Polícia Militar', '190']].map(x => ({ nome: x[0], fone: x[1], em: 1 })).concat(S.d.contatos).map(c => `<div class="cartao linha entre"><div><b>${e(c.nome)}</b>${c.em ? ' <span class="selo s-Urgente">Emergência</span>' : ''}<br>${e(c.fone)}</div><a class="bt sec menor" href="tel:${e(c.fone.replace(/[^\d+]/g, ''))}">${i('tel')}Ligar</a></div>`).join('');
-T.mais = () => mais([['telefones', 'tel', 'Telefones úteis'], ['denuncia', 'escudo', 'Denúncia anônima'], ['dados', 'pessoa', 'Meus dados']]);
+T.mais = () => mais([['documentos', 'doc', 'Documentos'], ['telefones', 'tel', 'Telefones úteis'], ['denuncia', 'escudo', 'Denúncia', S.d.denuncias.filter(x => x.novo).length], ['dados', 'pessoa', 'Meus dados']]);
 T.dados = () => {
   const u = S.d.eu;
   return cab('Meus dados') + `<form class="cartao" data-form="meusDados" novalidate><p><b>${e(u.nome)}</b>${u.apto ? `<br><span class="suave">Apartamento ${e(u.apto)}${u.bloco ? ', ' + e(u.bloco) : ''}. Para mudar o nome ou o apartamento, fale com a síndica.</span>` : ''}</p>${contato(u)}${canais(u)}${campo('senha', 'Senha atual', { tipo: 'password', obrig: false, dica: 'Só é pedida se você mudar o e-mail ou o WhatsApp.', mais: 'autocomplete="current-password"' })}<button class="bt">Salvar</button></form>
@@ -241,14 +266,20 @@ T.dados = () => {
   <section class="cartao"><h2>Sair e privacidade</h2>${PRIV}<div class="acoes"><button class="bt sec" data-f="sair">${i('sair')}Sair deste aparelho</button>${u.papel === 'master' ? '' : '<button class="bt perigo" data-f="apagarConta">Apagar meu cadastro</button>'}</div></section>`;
 };
 
-/* ---------- Denúncia anônima ---------- */
+/* ---------- Denúncia: com o nome ou sem se identificar ---------- */
+const SOCORRO = '<div class="nota cuidado"><p>Se há risco para alguém agora, ligue 190 (polícia), 192 (SAMU) ou 193 (bombeiros).</p></div>';
 T.denuncia = () => {
-  if (!S.anonimo) return cab('Denúncia anônima') + `<div class="cartao"><p>Aqui você pode contar algo grave sem se identificar.</p><h2>O que não guardamos</h2><p>Seu nome, apartamento, e-mail, WhatsApp e a hora do envio. O sistema só confere que você é morador. A denúncia não fica ligada ao seu cadastro.</p><h2>O que guardamos</h2><p>O texto, as fotos e o dia do envio. Se você juntar fotos, apagamos os dados escondidos da câmera, mas o Google registra a hora em que o arquivo chegou.</p><h2>Cuidado com o que você escreve</h2><p>Um detalhe que só você sabe, ou uma foto tirada da sua janela, pode revelar quem você é. Releia antes de enviar.</p><h2>Seu código secreto</h2><p>Ao enviar, você recebe um código para acompanhar e responder. Ele aparece uma única vez e ninguém consegue recuperar, nem a administração.</p></div><div class="nota cuidado"><p>Se há risco para alguém agora, ligue 190 (polícia), 192 (SAMU) ou 193 (bombeiros).</p></div><div class="acoes"><button class="bt" data-f="anonimo">Entendi e quero continuar</button><a class="bt sec" href="#/codigo">Já tenho um código</a></div>`;
-  return `<button class="voltar bt-link" data-f="anonimoVolta">${i('volta')}Voltar</button>` + cab('Contar o que aconteceu') + `<form class="cartao" data-form="denunciar" novalidate>${S.d.conselho ? marca('sobre_gestao', 'É sobre a síndica ou a administração', false, { dica: 'Se marcar, só o Conselho vai ler. A síndica não vê.' }) + '<br>' : ''}${campo('categoria', 'Assunto', { lista: S.d.categoriasDenuncia })}${campo('texto', 'O que aconteceu?', { linhas: 1, max: 5000 })}${campo('local', 'Onde?', { obrig: false, max: 120 })}${anexar('den', true)}<div class="nota"><p>${S.d.conselho ? 'Sem marcar a caixa acima, quem' : 'Quem'} lê é a síndica e as pessoas que ela autorizou para isso.</p></div><button class="bt cheio">Enviar denúncia anônima</button></form>`;
+  const an = S.modo === 'anonima';
+  if (!S.modo) return cab('Denúncia', '', 'Como você quer enviar?') + `<div class="duas escolhas"><button class="cartao" data-f="modoDen" data-v="nome">${i('pessoa')}<h2>Com o meu nome</h2><p class="suave">Quem cuida das denúncias vê seu nome e apartamento. Você acompanha a resposta aqui no aplicativo.</p></button><button class="cartao" data-f="modoDen" data-v="anonima">${i('escudo')}<h2>Sem me identificar</h2><p class="suave">Seu nome e apartamento não são gravados. Você recebe um código secreto para acompanhar.</p></button></div>` +
+    (S.d.denuncias.length ? `<section class="cartao"><h2>Enviadas com o meu nome</h2><ul class="lista">${S.d.denuncias.map(d => `<li><a href="#/minha/${d.id}">${e(d.categoria)}, nº ${d.numero}</a> ${d.novo ? '<span class="selo s-novo">Novidade</span>' : ''}<br><span class="suave">${e(d.status)}, ${data(d.dia)}</span></li>`).join('')}</ul></section>` : '') + '<p><a href="#/codigo">Já tenho um código secreto</a></p>' + SOCORRO;
+  return `<button class="voltar bt-link" data-f="modoDen" data-v="">${i('volta')}Mudar a escolha</button>` + cab('Denúncia', '', an ? 'Seu nome e apartamento não são gravados.' : `Vai com o seu nome: ${S.d.eu.nome}, apartamento ${S.d.eu.apto}.`) +
+    (an ? `<div class="nota"><p><b>O que fica guardado:</b> só o texto, as fotos e o dia. Das fotos apagamos os dados escondidos da câmera, mas o Google registra a hora em que o arquivo chegou.</p><p><b>Cuidado:</b> um detalhe que só você sabe, ou uma foto tirada da sua janela, pode revelar quem você é. Releia antes de enviar.</p></div>` : '') +
+    `<form class="cartao" data-form="denunciar" novalidate>${S.d.conselho ? marca('sobre_gestao', 'É sobre a síndica ou a administração', false, { dica: 'Se marcar, só o Conselho vai ler. A síndica não vê.' }) + '<br>' : ''}${campo('categoria', 'Assunto', { lista: S.d.categoriasDenuncia })}${campo('texto', 'O que aconteceu?', { linhas: 1, max: 5000 })}${campo('local', 'Onde?', { obrig: false, max: 120 })}${anexar('den', true)}<p class="suave">${S.d.conselho ? 'Sem marcar a caixa acima, quem' : 'Quem'} lê é a síndica e as pessoas que ela autorizou para isso.</p><button class="bt cheio">${an ? 'Enviar sem me identificar' : 'Enviar com o meu nome'}</button></form>`;
 };
+T.minha = async id => { const d = await api('minhaDenuncia', { id: id }), n = S.d.denuncias.find(x => x.id === id); if (n) n.novo = false; return volta('denuncia') + cab('Denúncia nº ' + d.numero, '', 'Enviada com o seu nome.') + denCorpo(d) + responder('minhaDenuncia', id, false, true); };
 T.codigoNovo = cod => cab('Denúncia enviada') + `<div class="cartao"><p>Este é o seu código secreto. <b>Ele não aparece de novo.</b> Anote ou copie agora.</p><div class="codigo">${e(cod)}</div><div class="acoes"><button class="bt sec" data-f="copiar" data-v="${e(cod)}">Copiar código</button></div><br>${marca('guardei', 'Guardei o código', false, { mais: 'data-f-muda="guardei"' })}<button class="bt cheio" data-f="codigoFim" disabled>Concluir</button></div>`;
 T.codigo = () => { const h = cab('Acompanhar denúncia') + `<form class="cartao" data-form="denunciaVer" novalidate>${campo('codigo', 'Seu código secreto', { max: 20, mais: 'autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKMN"' })}<button class="bt">Ver minha denúncia</button></form><div id="den"></div>`; return S.d ? volta('denuncia') + h : fora(volta('entrar') + h); };
-const denCorpo = (d, g) => `<div class="cartao"><div class="linha" style="margin-bottom:8px">${situ(d.status)}<span class="suave">${e(d.categoria)}${d.local ? ', ' + e(d.local) : ''}. ${data(d.dia)}</span></div><div class="texto">${e(d.texto)}</div>${g ? anexos(d.anexos, 'denuncia', d.id) : d.anexos.length ? `<p class="suave">${qtd(d.anexos.length, 'foto enviada', 'fotos enviadas')}</p>` : ''}</div>` + baloes(d.mensagens, g ? 'gestao' : 'denunciante', 0, g ? 'Denunciante' : d.conselho ? 'Conselho' : 'Administração');
+const denCorpo = (d, g) => `<div class="cartao"><div class="linha" style="margin-bottom:8px">${situ(d.status)}<span class="suave">${e(d.categoria)}${d.local ? ', ' + e(d.local) : ''}. ${data(d.dia)}</span></div><div class="texto">${e(d.texto)}</div>${g ? anexos(d.anexos, 'denuncia', d.id) : d.anexos.length ? `<p class="suave">${qtd(d.anexos.length, 'foto enviada', 'fotos enviadas')}</p>` : ''}</div>` + baloes(d.mensagens, g ? 'gestao' : 'denunciante', 0, g ? (d.pessoa ? d.pessoa.nome : 'Denunciante') : d.conselho ? 'Conselho' : 'Administração');
 function pintarDen(d, cod) { $('#den').innerHTML = `<h2 style="margin:20px 0 12px">Denúncia nº ${d.numero}</h2>` + denCorpo(d) + (d.mensagens.some(m => m.lado === 'gestao') ? '' : '<div class="nota"><p>Ainda sem resposta. Volte em alguns dias.</p></div>') + responder('denunciaResponder', cod, false, true); }
 
 /* ---------- Gestão ---------- */
@@ -256,7 +287,7 @@ T['g-inicio'] = () => {
   const n = S.d.gestao, p = [[n.pendentes, 'g-moradores', 'pessoas', 'cadastro para aprovar', 'cadastros para aprovar'], [n.conversas, 'g-conversas', 'fala', 'conversa sem resposta', 'conversas sem resposta'], [n.denuncias, 'g-denuncias', 'escudo', 'denúncia para ler', 'denúncias para ler'], [n.whats, 'g-avisos', 'tel', 'WhatsApp para enviar', 'WhatsApps para enviar']].filter(x => x[0]);
   return cab('Olá, ' + S.d.eu.nome.split(' ')[0], pode('avisos') ? `<a class="bt" href="#/g-novo">${i('sino')}Novo aviso</a>` : '', qtd(n.moradores, 'morador usa o painel', 'moradores usam o painel')) + (p.length ? `<div class="grade">${p.map(x => `<a class="cartao" href="#/${x[1]}">${i(x[2])}<span class="numero">${x[0]}</span>${x[0] === 1 ? x[3] : x[4]}</a>`).join('')}</div>` : vaz('certo', 'Tudo em dia. Nenhuma pendência.'));
 };
-T['g-mais'] = () => { const n = S.d.gestao, m = S.d.eu.papel === 'master'; return mais([(pode('denuncias') || pode('conselho')) && ['g-denuncias', 'escudo', 'Denúncias', n.denuncias], pode('enquetes') && ['g-enquetes', 'urna', 'Enquetes'], pode('documentos') && ['g-documentos', 'doc', 'Documentos'], m && ['g-equipe', 'chave', 'Equipe e permissões'], m && ['g-config', 'ajuste', 'Configurações'], ['dados', 'pessoa', 'Meus dados']]); };
+T['g-mais'] = () => { const n = S.d.gestao, m = S.d.eu.papel === 'master'; return mais([(pode('denuncias') || pode('conselho')) && ['g-denuncias', 'escudo', 'Denúncias', n.denuncias], pode('enquetes') && ['g-enquetes', 'urna', 'Enquetes'], pode('documentos') && ['g-documentos', 'doc', 'Documentos'], pode('mural') && ['g-mural', 'painel', 'Painel dos moradores'], m && ['g-equipe', 'chave', 'Equipe e permissões'], m && ['g-config', 'ajuste', 'Configurações'], ['dados', 'pessoa', 'Meus dados']]); };
 const PARA = { todos: 'todos', blocos: 'por bloco', tipos: 'por tipo de morador', pessoas: 'pessoas escolhidas' };
 T['g-avisos'] = async () => {
   const l = await api('gAvisos');
@@ -287,8 +318,9 @@ T['g-fila'] = async id => {
 T['g-conversas'] = async () => { const l = await api('gConversas'), gr = [['Esperando resposta', l.filter(c => c.novo)], ['Em andamento', l.filter(c => !c.novo && c.status !== 'Resolvida')], ['Resolvidas', l.filter(c => !c.novo && c.status === 'Resolvida')]]; return cab('Conversas') + (l.length ? gr.filter(g => g[1].length).map(g => `<h2 style="margin:20px 0 12px">${g[0]} (${g[1].length})</h2>` + g[1].map(c => linhaConversa(c, true)).join('')).join('') : vaz('fala', 'Nenhuma conversa ainda.')); };
 const situacao = (s, f, id) => `<div class="cartao"><label for="sit"><b>Situação</b></label><select id="sit" data-f-muda="${f}" data-id="${id}">${['Recebida', 'Em andamento', 'Resolvida'].map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
 T['g-conversa'] = async id => { const c = await api('conversaVer', { id: id, gestao: true }), p = c.pessoa; return volta('g-conversas', 'Todas as conversas') + cab(c.assunto, '', `${c.tipo} nº ${c.numero}. ${p.nome}, apto ${p.apto}${p.bloco ? ', ' + p.bloco : ''}`) + situacao(c.status, 'convStatus', id) + baloes(c.mensagens, 'gestao') + responder('conversaResponder', id, true); };
-T['g-denuncias'] = async () => { const l = await api('gDenuncias'); return cab('Denúncias anônimas') + '<div class="nota"><p>Não há nome nem contato de quem enviou. Não tente descobrir. Confira os fatos antes de qualquer medida: uma denúncia anônima sozinha não serve como prova.</p></div>' + (l.length ? l.map(d => `<a class="cartao" href="#/g-denuncia/${d.id}"><div class="linha" style="margin-bottom:6px">${situ(d.status)}${d.novo ? '<span class="selo s-novo">Para ler</span>' : ''}${d.conselho ? '<span class="selo s-claro">Só Conselho</span>' : ''}</div><h2>${e(d.categoria)}</h2><p class="previa">${e(d.texto)}</p><p class="suave">Nº ${d.numero}, ${data(d.dia)}</p></a>`).join('') : vaz('escudo', 'Nenhuma denúncia recebida.')); };
-T['g-denuncia'] = async id => { const d = await api('gDenuncia', { id: id }); return volta('g-denuncias', 'Todas as denúncias') + cab('Denúncia nº ' + d.numero) + situacao(d.status, 'denStatus', id) + denCorpo(d, true) + '<p class="suave">Quem denunciou lê a sua resposta usando o código secreto.</p>' + responder('gDenuncia', id, true, true); };
+const quemDen = d => d.pessoa ? `<b>${e(d.pessoa.nome)}</b>, apto ${e(d.pessoa.apto)}${d.pessoa.bloco ? ', ' + e(d.pessoa.bloco) : ''}` : 'Anônima';
+T['g-denuncias'] = async () => { const l = await api('gDenuncias'); return cab('Denúncias') + '<div class="nota"><p>Cada pessoa escolhe se quer se identificar. Nas anônimas não há nome nem contato: não tente descobrir. Confira os fatos antes de qualquer medida.</p></div>' + (l.length ? l.map(d => `<a class="cartao" href="#/g-denuncia/${d.id}"><div class="linha" style="margin-bottom:6px">${situ(d.status)}${d.novo ? '<span class="selo s-novo">Para ler</span>' : ''}${d.conselho ? '<span class="selo s-claro">Só Conselho</span>' : ''}</div><h2>${e(d.categoria)}</h2><p class="previa">${e(d.texto)}</p><p class="suave">Nº ${d.numero}, ${data(d.dia)}. ${quemDen(d)}</p></a>`).join('') : vaz('escudo', 'Nenhuma denúncia recebida.')); };
+T['g-denuncia'] = async id => { const d = await api('gDenuncia', { id: id }); return volta('g-denuncias', 'Todas as denúncias') + cab('Denúncia nº ' + d.numero) + situacao(d.status, 'denStatus', id) + `<p>Enviada por: ${d.pessoa ? quemDen(d) : '<b>pessoa não identificada</b>'}</p>` + denCorpo(d, true) + `<p class="suave">${d.pessoa ? 'A pessoa lê a sua resposta no aplicativo.' : 'Quem denunciou lê a sua resposta usando o código secreto.'}</p>` + responder('gDenuncia', id, true, true); };
 T['g-moradores'] = async () => {
   const l = S.pessoas = await api('gPessoas'), pen = l.filter(p => p.status === 'pendente'), out = l.filter(p => p.status !== 'pendente');
   const repete = p => l.some(x => x.id !== p.id && x.status === 'ativo' && x.apto === p.apto && x.bloco === p.bloco);
@@ -299,7 +331,8 @@ T['g-moradores'] = async () => {
 };
 T['g-enquetes'] = async () => { const l = await api('gEnquetes'); return cab('Enquetes') + `<details class="cartao" ${l.length ? '' : 'open'}><summary style="cursor:pointer;min-height:48px"><b>Criar nova enquete</b></summary><form data-form="gEnqueteNova" novalidate style="margin-top:12px">${campo('pergunta', 'Pergunta', { max: 200 })}${campo('detalhe', 'Explicação', { linhas: 1, obrig: false, max: 1000 })}<fieldset><legend>Opções de resposta (de 2 a 8)</legend><div id="ops">${[1, 2].map(n => `<p><input name="opcoes" data-lista="1" maxlength="80" aria-label="Opção ${n}" placeholder="Opção ${n}"></p>`).join('')}</div><button type="button" class="bt-link" data-f="maisOpcao">Acrescentar opção</button></fieldset>${campo('ate', 'Aberta até', { tipo: 'date', obrig: false })}<button class="bt">Publicar enquete</button></form></details><div class="nota"><p>É uma consulta de opinião, com 1 voto por apartamento. Você vê só os totais, nunca o voto de cada um.</p></div>` + l.map(q => enq(q, true)).join(''); };
 T['g-documentos'] = () => cab('Documentos') + `<details class="cartao"><summary style="cursor:pointer;min-height:48px"><b>Publicar documento</b></summary><form data-form="gDocumentoNovo" novalidate style="margin-top:12px">${campo('titulo', 'Nome do documento', { max: 120 })}${campo('categoria', 'Pasta', { lista: ['Convenção e regimento', 'Atas', 'Prestação de contas', 'Formulários', 'Outros'] })}${anexar('doc', false, true)}<button class="bt">Publicar para todos</button></form></details>` + docs(true);
-const PN = { avisos: ['Enviar avisos', 'Manda mensagens e vê quem leu.'], conversas: ['Responder conversas', 'Lê e responde mensagens, ideias, sugestões e reclamações.'], denuncias: ['Ler denúncias anônimas', 'Menos as que são sobre a administração.'], moradores: ['Cuidar dos moradores', 'Aprova, convida, corrige e bloqueia cadastros.'], enquetes: ['Criar enquetes', ''], documentos: ['Publicar documentos', ''], conselho: ['É do Conselho', 'Lê as denúncias sobre a síndica e a administração. Você não vê essas denúncias.'] };
+T['g-mural'] = () => cab('Painel dos moradores', '', 'O que você publicar aqui aparece na primeira tela de todos os moradores.') + `<details class="cartao" ${S.d.mural.length ? '' : 'open'}><summary style="cursor:pointer;min-height:44px"><b>Publicar no painel</b></summary><form data-form="gMuralNovo" novalidate style="margin-top:12px">${escolha('tipo', 'O que é?', S.d.tiposMural, 'Informação')}${campo('titulo', 'Título', { max: 120 })}${campo('texto', 'Texto', { linhas: 1, max: 3000, obrig: false })}${anexar('mural', true, true)}${campo('link', 'Endereço da internet', { obrig: false, max: 500, dica: 'Site, Instagram ou WhatsApp do anunciante, por exemplo.', mais: 'inputmode="url"' })}${campo('ate', 'Fica no ar até', { tipo: 'date', obrig: false })}<button class="bt">Publicar para todos</button></form></details>` + (S.d.mural.length ? S.d.mural.map(m => cartaoM(m, true)).join('') : vaz('painel', 'Nada publicado ainda.'));
+const PN = { avisos: ['Enviar avisos', 'Manda mensagens e vê quem leu.'], conversas: ['Responder conversas', 'Lê e responde mensagens, ideias, sugestões e reclamações.'], mural: ['Cuidar do Painel dos moradores', 'Publica dicas, informações e propagandas.'], denuncias: ['Ler denúncias', 'Menos as que são sobre a administração.'], moradores: ['Cuidar dos moradores', 'Aprova, convida, corrige e bloqueia cadastros.'], enquetes: ['Criar enquetes', ''], documentos: ['Publicar documentos', ''], conselho: ['É do Conselho', 'Lê as denúncias sobre a síndica e a administração. Você não vê essas denúncias.'] };
 T['g-equipe'] = async () => { const l = S.pessoas = (await api('gPessoas')).filter(p => p.status === 'ativo' && p.papel !== 'master'), eq = l.filter(p => p.papel === 'equipe'), nomes = l.filter(p => p.papel !== 'equipe'); const sel = x => `<select name="id" aria-label="Pessoa">${x.map(p => `<option value="${p.id}">Apto ${e(p.apto)}: ${e(p.nome)}</option>`).join('')}</select>`; S.sel = sel(l); return cab('Equipe e permissões', '', 'Escolha quem ajuda a cuidar do painel e o que cada pessoa pode fazer.') + (S.d.conselho ? '' : '<div class="nota cuidado"><p>Nenhuma pessoa do Conselho foi indicada. Enquanto isso, a opção de denunciar a administração fica desligada.</p></div>') + (eq.length ? eq.map(p => `<div class="cartao"><h2>${e(p.nome)}</h2><p class="suave">Apto ${e(p.apto)}</p><p>${p.permissoes.map(x => PN[x][0]).join(', ')}</p><button class="bt sec menor" data-f="permissoes" data-id="${p.id}">Mudar permissões</button></div>`).join('') : vaz('chave', 'Por enquanto, só você cuida do painel.')) + (nomes.length ? `<form class="cartao" data-form="indicar" novalidate><h2>Indicar alguém</h2><p>${sel(nomes)}</p><button class="bt">Escolher permissões</button></form>` : '<p class="suave">Para indicar alguém, a pessoa precisa ter o cadastro aprovado.</p>') + (l.length ? `<section class="cartao"><h2>Mudou a síndica ou o síndico?</h2><p>Passe o comando do painel para a nova pessoa. Você deixa de ter acesso à administração.</p><button class="bt perigo menor" data-f="passarComando">Passar o comando</button></section>` : ''); };
 T['g-config'] = async () => { const c = S.cfg = await api('gConfig'); const ct = c.contatos.concat([{}, {}]); return cab('Configurações') + `<form data-form="gConfigSalvar" novalidate><section class="cartao"><h2>Condomínio</h2>${campo('nome', 'Nome', { v: c.nome, max: 60 })}${campo('blocos', 'Blocos, separados por vírgula', { v: c.blocos.join(', '), obrig: false, dica: 'Deixe vazio se o prédio não tem blocos.' })}${campo('link_app', 'Endereço do aplicativo', { v: c.link_app, dica: 'Vai nos e-mails e nos WhatsApps.' })}</section>
   <section class="cartao"><h2>Telefones úteis</h2><div id="tels">${ct.map(linhaTel).join('')}</div><button type="button" class="bt-link" data-f="maisTel">Acrescentar telefone</button></section>
@@ -314,16 +347,18 @@ const F = {
   async cadastrar(v, f) { const p = Number(f.dataset.p || 1); if (p < 3) return passo(f, p + 1); await api('cadastrar', duas(v), true); ir('recebido'); },
   async esqueci(v) { await api('esqueci', v, true); S.login = v.login; ir('novasenha'); },
   async novaSenha(v) { v.login = S.login; await api('novaSenha', duas(v), true); ir('entrar'); faixa('Senha trocada. Já pode entrar.'); },
-  async conviteAceitar(v) { v.codigo = S.convite; entrou((await api('conviteAceitar', duas(v), true)).token); await carregar(); ir('avisos'); faixa('Tudo pronto. Boas-vindas ao painel!'); },
+  async conviteAceitar(v) { v.codigo = S.convite; entrou((await api('conviteAceitar', duas(v), true)).token); await carregar(); ir('painel'); faixa('Tudo pronto. Boas-vindas ao painel!'); },
   async primeiroAcesso(v) { v.link = location.href.split('#')[0]; entrou((await api('primeiroAcesso', duas(v), true)).token); S.estado = null; S.lado = 'g'; await carregar(); ir('g-inicio'); },
-  async conversaNova(v) { v.anexos = levar('nova'); const r = await api('conversaNova', v); await carregar(); ir('conversa/' + r.id); faixa('Mensagem enviada. A síndica foi avisada.'); },
+  async conversaNova(v) { if (v.assunto === undefined) { const l = v.texto.trim().split('\n')[0]; v.assunto = l.length > 60 ? l.slice(0, 57).trim() + '…' : l; } v.anexos = levar('nova'); const r = await api('conversaNova', v); await carregar(); ir('conversa/' + r.id); faixa('Mensagem enviada. A síndica foi avisada.'); },
   async conversaResponder(v, f) { await api('conversaResponder', { id: f.dataset.id, texto: v.texto, gestao: !!f.dataset.g, anexos: levar('resp') }); await carregar(); await abrir(); faixa('Resposta enviada.'); },
   async votar(v, f) { await api('votar', { id: f.dataset.id, opcao: Number(v.opcao) }); await carregar(); await abrir(); faixa('Voto registrado. Obrigado por participar.'); },
   async meusDados(v) { await api('meusDados', v); await carregar(); await abrir(); faixa('Dados salvos.'); },
   async trocarSenha(v) { duas(v); entrou((await api('trocarSenha', { atual: v.atual, nova: v.senha })).token); await carregar(); await abrir(); faixa('Senha trocada.'); },
-  async denunciar(v) { v.anexos = levar('den'); const r = await api('denunciar', v); S.arqs.den = []; S.anonimo = false; S.preso = true; limparFaixa(); app.innerHTML = dentro('denuncia', T.codigoNovo(r.codigo)); focar(); },
+  async denunciar(v) { const nome = S.modo === 'nome'; v.identificada = nome; v.anexos = levar('den'); const r = await api('denunciar', v); S.arqs.den = []; S.modo = ''; if (nome) { await carregar(); ir('minha/' + r.id); return faixa('Denúncia enviada com o seu nome.'); } S.preso = true; limparFaixa(); app.innerHTML = dentro('denuncia', T.codigoNovo(r.codigo)); focar(); },
   async denunciaVer(v) { pintarDen(await api('denunciaVer', v, true), v.codigo); $('#den').scrollIntoView(); },
   async denunciaResponder(v, f) { pintarDen(await api('denunciaResponder', { codigo: f.dataset.id, texto: v.texto }, true), f.dataset.id); faixa('Resposta enviada, sem identificação.'); },
+  async minhaDenuncia(v, f) { await api('minhaDenuncia', { id: f.dataset.id, texto: v.texto }); await abrir(); faixa('Resposta enviada.'); },
+  async gMuralNovo(v) { v.anexos = levar('mural'); await api('gMuralNovo', v); await carregar(); await abrir(); faixa('Publicado no painel dos moradores.'); },
   async gDenuncia(v, f) { await api('gDenuncia', { id: f.dataset.id, texto: v.texto }); await carregar(); await abrir(); faixa('Resposta enviada.'); },
   async gAvisoNovo(v) {
     const ps = alvos(v); if (!ps.length) throw new Error('Escolha para quem vai o aviso.');
@@ -356,12 +391,14 @@ const A = {
   passoVolta(b) { const f = b.closest('form'); passo(f, Number(f.dataset.p) - 1); },
   privacidade() { mostrar('Aviso de privacidade', PRIVTXT); },
   filtro(b) { S.filtro = b.dataset.v; abrir(); },
-  trocarLado() { S.lado = S.lado === 'g' ? 'm' : 'g'; guarda.set('lado', S.lado); ir(S.lado === 'g' ? 'g-inicio' : 'avisos'); },
+  trocarLado() { S.lado = S.lado === 'g' ? 'm' : 'g'; guarda.set('lado', S.lado); ir(S.lado === 'g' ? 'g-inicio' : 'painel'); },
   async sair() { try { await api('sair'); } catch (x) { /* sai mesmo sem internet */ } esquecer(); S.lado = ''; guarda.set('lado', ''); ir('entrar'); },
   async ciente(b) { await api('avisoCiente', { id: b.dataset.id }); await carregar(); await abrir(); faixa('Confirmação registrada. Obrigado!'); },
-  anonimo() { S.anonimo = true; abrir(); }, anonimoVolta() { S.anonimo = false; abrir(); },
+  modoDen(b) { S.modo = b.dataset.v; abrir(); },
+  verImg(b) { const u = S.imgs[b.dataset.mural]; if (u) mostrar(b.dataset.t, `<img src="${u}" alt="${e(b.dataset.t)}">`); },
+  async muralTirar(b) { if (!await perguntar('Tirar do painel?', `<p>"${e(b.dataset.t)}" deixa de aparecer para os moradores.</p>`, 'Tirar', true)) return; await api('gMuralTirar', { id: b.dataset.id }); await carregar(); await abrir(); faixa('Publicação tirada do painel.'); },
   async copiar(b) { try { await navigator.clipboard.writeText(b.dataset.v); b.textContent = 'Copiado'; } catch (x) { faixa('Não consegui copiar. Anote à mão.', true); } },
-  codigoFim() { S.preso = false; ir('avisos'); },
+  codigoFim() { S.preso = false; ir('painel'); },
   async arquivo(b) {
     const r = await api('arquivo', { origem: b.dataset.o, id: b.dataset.id, n: Number(b.dataset.n) }), bin = atob(r.dados), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
     const u = URL.createObjectURL(new Blob([u8], { type: r.tipo })); mostrar(r.nome, (/^image/.test(r.tipo) ? `<img src="${u}" alt="${e(r.nome)}">` : /^audio/.test(r.tipo) ? `<audio controls src="${u}"></audio>` : '<p>O arquivo está pronto.</p>') + `<div class="acoes"><a class="bt" href="${u}" download="${e(r.nome)}">Salvar no aparelho</a></div>`);
@@ -413,7 +450,7 @@ document.addEventListener('submit', async ev => {
 const LIVRES = ['entrar', 'cadastro', 'recebido', 'esqueci', 'novasenha', 'convite', 'primeiro', 'codigo'];
 async function estado() { return S.estado || (S.estado = await api('estado', {}, true)); }
 async function carregar() { S.d = await api('inicio'); if (!S.d.eu.gestao) S.lado = 'm'; else if (!S.d.eu.apto || !S.lado) S.lado = 'g'; }
-const casaInicial = () => S.lado === 'g' ? 'g-inicio' : 'avisos';
+const casaInicial = () => S.lado === 'g' ? 'g-inicio' : 'painel';
 function focar() { window.scrollTo(0, 0); const h = $('main h1'); if (h) h.focus({ preventScroll: true }); }
 async function abrir() {
   const vez = ++S.vez, cv = /^#convite=([A-Za-z0-9]+)/.exec(location.hash); if (janela.open) janela.close(); if (Date.now() - faixaEm > 1500) limparFaixa();
@@ -421,10 +458,10 @@ async function abrir() {
   if (S.preso) { if (!await perguntar('Sair sem guardar o código?', '<p>Sem o código você não consegue acompanhar a denúncia.</p>', 'Sair mesmo assim', true)) { S.vez++; history.replaceState(null, '', '#/denuncia'); return; } S.preso = false; }
   try {
     if (!S.token && !LIVRES.includes(rota)) { if (!(await estado()).instalado) rota = 'primeiro'; else rota = 'entrar'; }
-    if (S.token && rota !== 'convite') { if (!S.d) { if (!app.querySelector('main')) app.innerHTML = '<p class="abrindo">Carregando…</p>'; await carregar(); } if (!T[rota] || (LIVRES.includes(rota) && rota !== 'codigo') || rota === 'codigoNovo') rota = casaInicial(); if (/^g-/.test(rota)) { if (!S.d.eu.gestao) rota = 'avisos'; else S.lado = 'g'; } else if (rota !== 'dados' && S.d.eu.apto) S.lado = 'm'; else if (rota !== 'dados') rota = 'g-inicio'; }
-    if (rota !== 'denuncia') S.anonimo = false;
+    if (S.token && rota !== 'convite') { if (!S.d) { if (!app.querySelector('main')) app.innerHTML = '<p class="abrindo">Carregando…</p>'; await carregar(); } if (!T[rota] || (LIVRES.includes(rota) && rota !== 'codigo') || rota === 'codigoNovo') rota = casaInicial(); if (/^g-/.test(rota)) { if (!S.d.eu.gestao) rota = 'painel'; else S.lado = 'g'; } else if (rota !== 'dados' && S.d.eu.apto) S.lado = 'm'; else if (rota !== 'dados') rota = 'g-inicio'; }
+    if (rota !== 'denuncia') S.modo = '';
     const html = await T[rota](id && decodeURIComponent(id)); if (vez !== S.vez) return;
-    app.innerHTML = S.d && rota !== 'convite' ? dentro(rota, html) : html; contar(); focar(); document.title = (($('main h1') || {}).textContent || '') + ' | Painel Palladium';
+    app.innerHTML = S.d && rota !== 'convite' ? dentro(rota, html) : html; contar(); focar(); document.title = (($('main h1') || {}).textContent || '') + ' | Painel Palladium'; carregarImagens();
   } catch (x) {
     if (vez !== S.vez || x.codigo === 'sessao') return;
     const h = `<div class="cartao"><h1 tabindex="-1">Não deu certo</h1><br><p>${e(x.message)}</p><button class="bt" data-f="denovo">Tentar de novo</button></div>`; app.innerHTML = S.d ? dentro(rota, h) : `<main id="conteudo">${h}</main>`;
@@ -434,5 +471,6 @@ A.denovo = () => abrir();
 window.addEventListener('hashchange', abrir); abrir();
 /* Busca novidades quando a pessoa volta ao aplicativo, sem atrapalhar quem está escrevendo. */
 let ultima = Date.now();
-document.addEventListener('visibilitychange', async () => { if (document.hidden || !S.d || Date.now() - ultima < 120000 || $('main form')) return; ultima = Date.now(); try { await carregar(); abrir(); } catch (x) { /* tenta na próxima */ } });
+const escrevendo = () => { const f = $('main form'); return f && (!f.dataset.rapida || !!$('textarea', f).value.trim() || (S.arqs.nova || []).length > 0); };
+document.addEventListener('visibilitychange', async () => { if (document.hidden || !S.d || Date.now() - ultima < 120000 || escrevendo()) return; ultima = Date.now(); try { await carregar(); abrir(); } catch (x) { /* tenta na próxima */ } });
 })();
