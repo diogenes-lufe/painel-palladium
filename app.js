@@ -6,7 +6,8 @@ if (window.top !== window.self) { document.body.textContent = 'Abra o Painel Pal
 /* ---------- Base ---------- */
 const $ = (s, o) => (o || document).querySelector(s), $$ = (s, o) => Array.from((o || document).querySelectorAll(s));
 const app = $('#app'), janela = $('#janela');
-const guarda = { get: k => { try { return localStorage.getItem('palladium_' + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem('palladium_' + k, v) : localStorage.removeItem('palladium_' + k); } catch (e) { /* navegador sem memória */ } } };
+const PRE = window.PALLADIUM_GUARDA || 'palladium_';
+const guarda = { get: k => { try { return localStorage.getItem(PRE + k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(PRE + k, v) : localStorage.removeItem(PRE + k); } catch (e) { /* navegador sem memória */ } } };
 const S = { token: guarda.get('token'), d: null, estado: null, filtro: 'Todos', arqs: {}, modo: '', imgs: {}, lado: guarda.get('lado') || '', vez: 0 };
 if (guarda.get('maior')) document.documentElement.classList.add('maior');
 

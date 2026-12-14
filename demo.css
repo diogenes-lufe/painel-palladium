@@ -1,0 +1,6 @@
+#demo{background:#FFF1C9;color:#4A3500;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;font-size:.95rem}
+#demo p{margin:0}#demo div{display:flex;flex-wrap:wrap;gap:6px}
+#demo button{min-height:44px;padding:6px 12px;border:1px solid #7A5A00;border-radius:10px;background:#fff;color:#4A3500;font:inherit;cursor:pointer}
+#demo button[aria-pressed=true]{background:#4A3500;color:#fff;font-weight:700}
+#demo-aviso{position:fixed;left:16px;right:16px;top:16px;z-index:99;max-width:460px;margin:auto;padding:14px 18px;border-radius:12px;background:#4A3500;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+@media(min-width:1024px){#demo{position:fixed;inset:auto 0 0;z-index:15;border-top:1px solid #D9A93A}body{padding-bottom:70px}}
