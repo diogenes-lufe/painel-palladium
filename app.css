@@ -165,3 +165,8 @@ dialog{border:0;border-radius:20px;padding:24px;width:min(560px,calc(100vw - 24p
 dialog::backdrop{background:rgba(14,48,72,.6)}
 dialog h2{margin-bottom:12px}dialog img{max-width:100%;border-radius:12px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#barra span{animation-duration:3s}}
+
+/* Explicações das ações */
+.ajuda{display:block;margin:6px 0 14px;color:var(--suave);font-size:.88rem;line-height:1.4;font-weight:400}
+.acoes+.ajuda{margin-top:8px}.campo .ajuda{margin:4px 0 0}.cab .ajuda{margin:0;font-size:1rem}
+.sem-ajuda .ajuda{display:none}
