@@ -115,6 +115,9 @@ input[type=file]:focus-visible+label{outline:3px solid var(--link);outline-offse
 .colunas{display:grid;gap:0 24px}
 @media(min-width:760px){main.larga{max-width:1000px}.colunas{grid-template-columns:minmax(0,1fr) 290px;align-items:start}}
 @media(min-width:1280px){.colunas{grid-template-columns:minmax(0,1fr) 340px}}
+.atalhos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.atalhos .bt{flex:1 1 auto;padding:7px 10px;white-space:nowrap}
+@media(min-width:760px){.atalhos{display:none}}
+@media(pointer:coarse){main a[href="#/codigo"],.mural a{display:inline-block;padding:11px 0}}
 .colunas h2{margin:0}.colunas form h2{margin-bottom:12px}.colunas .lista{margin-top:6px}.colunas .lista li{padding:9px 0}
 h2.titulo-bloco{margin:18px 0 12px}
 .mural h3{margin:8px 0 4px}.mural .texto{margin-bottom:8px}
